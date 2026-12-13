@@ -1,0 +1,30 @@
+name: Release verification
+
+on:
+  pull_request:
+    branches: [release]
+
+permissions:
+  contents: read
+
+jobs:
+  release-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require main from this repository
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          test "$SOURCE_REPO" = "$GITHUB_REPOSITORY"
+          test "$GITHUB_HEAD_REF" = main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify that the proposed merge preserves the reviewed main tree
+        env:
+          MAIN_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD^2)" = "$MAIN_SHA"
+          git diff --exit-code --no-ext-diff --quiet "$MAIN_SHA" HEAD --
